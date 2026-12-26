@@ -1,0 +1,18 @@
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/citas;
+    index index.html;
+
+    location / {
+        try_files $uri /index.html;
+    }
+
+    # Llama al servicio de citas (instancias "Service" en subnets privadas)
+    location /api/ {
+        proxy_pass ${SERVICE_URL};
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 30s;
+    }
+}

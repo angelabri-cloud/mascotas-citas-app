@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Citas - Tienda de Mascotas</title>
+<style>
+ body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem}
+ form{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+ form .full,button{grid-column:1/-1}
+ input,select,textarea{padding:.4rem;width:100%;box-sizing:border-box}
+ table{width:100%;border-collapse:collapse;margin-top:1rem}
+ td,th{border-bottom:1px solid #ddd;padding:.4rem;text-align:left}
+ #msg{margin:.6rem 0;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>Citas - Tienda de Mascotas</h1>
+<form id="f">
+ <input name="nombre_dueno" placeholder="Nombre del dueño" required>
+ <input name="telefono" placeholder="Teléfono" required>
+ <input name="nombre_mascota" placeholder="Nombre de la mascota" required>
+ <select name="especie"><option>perro</option><option>gato</option><option>ave</option><option>roedor</option><option>reptil</option><option>otro</option></select>
+ <select name="servicio"><option>consulta</option><option>vacunacion</option><option>peluqueria</option><option>bano</option><option>desparasitacion</option></select>
+ <input name="fecha_hora" type="datetime-local" required>
+ <textarea class="full" name="notas" placeholder="Notas"></textarea>
+ <button>Programar cita</button>
+</form>
+<div id="msg"></div>
+<table><thead><tr><th>Fecha</th><th>Mascota</th><th>Dueño</th><th>Servicio</th><th>Estado</th><th></th></tr></thead><tbody id="t"></tbody></table>
+<script>
+const API='/api/citas', msg=document.getElementById('msg'), t=document.getElementById('t');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function cargar(){
+  const r=await fetch(API); const d=await r.json();
+  t.innerHTML=d.map(c=>`<tr><td>${esc(new Date(c.fecha_hora).toLocaleString())}</td><td>${esc(c.nombre_mascota)} (${esc(c.especie)})</td><td>${esc(c.nombre_dueno)}</td><td>${esc(c.servicio)}</td><td>${esc(c.estado)}</td><td><button data-id="${c.id}">Cancelar</button></td></tr>`).join('');
+}
+t.addEventListener('click',async e=>{
+  const id=e.target.dataset.id; if(!id) return;
+  await fetch(`${API}/${id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({estado:'cancelada'})});
+  cargar();
+});
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const body=Object.fromEntries(new FormData(e.target)); body.fecha_hora=new Date(body.fecha_hora).toISOString();
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json(); msg.textContent=r.ok?'Cita programada':(d.error||'Error');
+  if(r.ok) e.target.reset(); cargar();
+});
+cargar();
+</script>
+</body>
+</html>
